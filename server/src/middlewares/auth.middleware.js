@@ -5,13 +5,11 @@ import tokenService from "../services/token.service.js";
  */
 const requireAuth = async (req, res, next) => {
   try {
-    const authorizationHeader = req.headers.authorization;
+    const accessToken = req.cookies.accessToken;
 
-    if (!authorizationHeader) {
+    if (!accessToken) {
       return res.status(401).json({ error: "Unauthorized. No token is found" });
     }
-
-    const accessToken = authorizationHeader.split(" ")[1];
 
     const isValid = tokenService.validateAccessToken(accessToken);
 

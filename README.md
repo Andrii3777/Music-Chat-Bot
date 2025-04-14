@@ -12,3 +12,38 @@ Develop a chatbot that recommends movies, music, or books (choose one) based on 
 - The app gets preferences from the user, sends it to AI with proper prompts, and stores context.
 - When AI returns results, we check them with data API and return user proper suggestions with links.
 - The app should have proper error handling and display.
+
+## Running the server
+
+### Installation first time only!
+
+```bash
+# create .env file and define all environment variables
+
+# install the dependencies
+$ npm install
+
+# start the application
+$ npm start
+```
+
+## Running the client
+
+### Installation first time only!
+
+```bash
+# create .env file and define all environment variables
+
+# install the dependencies
+$ npm install
+
+# start the application
+$ npm run dev
+```
+
+## Shutdown
+
+```bash
+# stop the app in the terminal where it is running
+$ CTRL + C
+```

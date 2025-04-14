@@ -1,5 +1,6 @@
 import express from "express";
 import authController from "../controllers/auth.controller.js";
+import requireAuth from "../middlewares/auth.middleware.js";
 
 const router = express.Router();
 
@@ -12,6 +13,29 @@ router.get("/google/callback", authController.googleCallback);
  *   name: Auth
  *   description: API for user authentication
  */
+
+/**
+ * @swagger
+ * tags:
+ *   name: Auth
+ *   description: API for user authentication
+ */
+
+/**
+ * @swagger
+ * /auth/verify:
+ *   get:
+ *     summary: Verify if user is authenticated
+ *     tags: [Auth]
+ *     responses:
+ *       "200":
+ *         description: User is authenticated with valid cookies
+ *       "401":
+ *         $ref: '#/components/responses/401'
+ *       "500":
+ *         $ref: '#/components/responses/500'
+ */
+router.get("/verify", requireAuth, authController.verify);
 
 /**
  * @swagger

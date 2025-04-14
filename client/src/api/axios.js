@@ -1,102 +1,99 @@
 import axios from "axios";
 import env from "../configs/config.js";
 
-let isRefreshing = false; // Flag to prevent multiple token refresh requests
-let failedQueue = []; // Queue to store requests awaiting token refresh
+// Flag to prevent multiple concurrent token refresh requests
+let isRefreshing = false;
 
-// Process queued requests after the token refresh
+// Queue to store failed requests while token is being refreshed
+let failedQueue = [];
+
+// Process all queued requests after token refresh completes
 const processQueue = (error, token = null) => {
-  failedQueue.forEach(({ resolve, reject }) => {
-    error ? reject(error) : resolve(token);
+  failedQueue.forEach((prom) => {
+    if (error) {
+      prom.reject(error);
+    } else {
+      prom.resolve();
+    }
   });
-  failedQueue = []; // Clear the queue
+  failedQueue = []; // Clear the queue after processing
 };
 
-// Create an Axios instance
+// Create base API instance
 const api = axios.create({
   baseURL: env.FULL_URL,
   headers: { "Content-Type": "application/json" },
-  withCredentials: true,
+  withCredentials: true, // Required for HttpOnly cookies to be sent automatically
 });
 
+// Create protected API instance for authenticated routes
 const protectedApi = axios.create({
-  baseURL: env.FULL_URL + "/admin",
+  baseURL: env.FULL_URL,
   headers: { "Content-Type": "application/json" },
-  withCredentials: true,
+  withCredentials: true, // Send cookies with every request
 });
 
-// Add Authorization header for each request
-protectedApi.interceptors.request.use((config) => {
-  const token = localStorage.getItem("accessToken");
-  if (token) {
-    config.headers["Authorization"] = `Bearer ${token}`;
-  }
-  return config;
-});
+// Request interceptor - removed manual Authorization header since we're using HttpOnly cookies
+protectedApi.interceptors.request.use((config) => config);
 
-// Intercept response errors to handle token expiration
+// Response interceptor to handle token refresh
 protectedApi.interceptors.response.use(
-  (response) => response, // Return successful responses as is
+  (response) => response, // Pass through successful responses
   async (error) => {
     const originalRequest = error.config;
 
-    // Check if the error is 401 and the request hasn't been retried yet
+    // Only attempt refresh if:
+    // 1. Received 401 Unauthorized
+    // 2. Haven't already retried this request
+    // 3. Not a request to refresh endpoint (to prevent infinite loops)
     if (shouldRetry(error, originalRequest)) {
       if (isRefreshing) {
-        // If a refresh is in progress, queue the request
-        return queueRequest(originalRequest);
+        // If refresh is already in progress, add to queue
+        return new Promise((resolve, reject) => {
+          failedQueue.push({ resolve, reject });
+        })
+          .then(() => protectedApi(originalRequest)) // Retry after refresh
+          .catch((err) => Promise.reject(err));
       }
 
       isRefreshing = true;
+      originalRequest._retry = true; // Mark request as retried
 
       try {
-        // Attempt to refresh the access token
-        const newToken = await refreshAccessToken();
-        processQueue(null, newToken); // Resolve all queued requests
+        // Attempt to refresh tokens - new cookies will be set automatically
+        await api.get("auth/refresh");
 
-        // Retry the original request with the new token
-        return retryRequest(originalRequest, newToken);
+        // Process all queued requests with fresh cookies
+        processQueue(null);
+
+        // Retry the original request
+        return protectedApi(originalRequest);
       } catch (refreshError) {
-        processQueue(refreshError, null); // Reject all queued requests on error
+        // If refresh fails, reject all queued requests
+        processQueue(refreshError);
         return Promise.reject(refreshError);
       } finally {
-        isRefreshing = false; // Reset the refreshing flag
+        isRefreshing = false; // Reset flag
       }
     }
 
-    // If error isn't related to 401, reject the error
+    // For non-401 errors, reject normally
     return Promise.reject(error);
   },
 );
 
-// Helper functions
-
-// Check if the request should be retried (401 Unauthorized and no retry yet)
-const shouldRetry = (error, originalRequest) =>
-  error.response?.status === 401 && !originalRequest._retry;
-
-// Queue the request if token refresh is in progress
-const queueRequest = (originalRequest) =>
-  new Promise((resolve, reject) => {
-    failedQueue.push({ resolve, reject }); // Add request to the queue
-  }).then((token) => retryRequest(originalRequest, token));
-
-// Refresh the access token
-const refreshAccessToken = async () => {
-  const response = await api.get("auth/refresh");
-  const { accessToken } = response.data;
-  localStorage.setItem("accessToken", accessToken);
-  protectedApi.defaults.headers.common[
-    "Authorization"
-  ] = `Bearer ${accessToken}`;
-  return accessToken;
-};
-
-// Retry the original request with the new access token
-const retryRequest = (originalRequest, token) => {
-  originalRequest._retry = true;
-  originalRequest.headers["Authorization"] = `Bearer ${token}`;
-  return axios(originalRequest);
+/**
+ * Determines if a failed request should trigger token refresh
+ * @param {Error} error - The axios error object
+ * @param {Object} originalRequest - The original request config
+ * @returns {boolean} True if request should be retried after refresh
+ */
+const shouldRetry = (error, originalRequest) => {
+  return (
+    error.response?.status === 401 &&
+    !originalRequest._retry &&
+    originalRequest.url !== "/auth/refresh" // Prevent infinite refresh loops
+  );
 };
 
 export { protectedApi, api };

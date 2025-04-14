@@ -7,7 +7,7 @@ import {
 import PrivateRoute from "./components/PrivateRoute";
 import AuthPage from "./pages/AuthPage";
 import HomePage from "./pages/HomePage";
-import ProtectedPage from "./pages/ProtectedPage";
+import ChatBotPage from "./pages/ChatBotPage";
 
 const App = () => {
   return (
@@ -18,7 +18,7 @@ const App = () => {
         <Route path="/auth" element={<AuthPage />} />
 
         <Route element={<PrivateRoute />}>
-          <Route path="/protected" element={<ProtectedPage />} />{" "}
+          <Route path="/protected" element={<ChatBotPage />} />{" "}
         </Route>
       </Routes>
     </Router>

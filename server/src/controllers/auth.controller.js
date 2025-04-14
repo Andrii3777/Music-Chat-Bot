@@ -26,7 +26,7 @@ class AuthController {
 
       const { tokens } = data;
 
-      setRefreshTokenCookie(res, tokens.refreshToken);
+      setTokenCookies(res, tokens.accessToken, tokens.refreshToken);
 
       res.send(`
         <html>
@@ -44,16 +44,28 @@ class AuthController {
     })(req, res, next);
   }
 
+  async verify(req, res, next) {
+    try {
+      res.status(200).json(
+        Response.success(200, "User is authenticated", {
+          userId: req.user?.id,
+        }),
+      );
+    } catch (err) {
+      next(err);
+    }
+  }
+
   async signup(req, res, next) {
     try {
       const { email, password } = req.body;
       const result = await authService.signup(email, password);
 
-      setRefreshTokenCookie(res, result.refreshToken);
+      setTokenCookies(res, result.accessToken, result.refreshToken);
 
       res.status(201).json(
         Response.success(201, "User signed up successfully", {
-          accessToken: result.accessToken,
+          userId: result.userId,
         }),
       );
     } catch (err) {
@@ -66,11 +78,11 @@ class AuthController {
       const { email, password } = req.body;
       const result = await authService.login(email, password);
 
-      setRefreshTokenCookie(res, result.refreshToken);
+      setTokenCookies(res, result.accessToken, result.refreshToken);
 
       res.status(200).json(
         Response.success(200, "User logged in successfully", {
-          accessToken: result.accessToken,
+          userId: result.userId,
         }),
       );
     } catch (err) {
@@ -81,6 +93,7 @@ class AuthController {
   async logout(req, res, next) {
     try {
       await authService.logout(req.cookies.refreshToken);
+      res.clearCookie("accessToken");
       res.clearCookie("refreshToken");
 
       res
@@ -94,6 +107,7 @@ class AuthController {
   async refresh(req, res, next) {
     try {
       const refreshToken = req.cookies.refreshToken;
+      console.log("refreshToken: ", refreshToken);
 
       if (!refreshToken) {
         throw { status: 401, message: "No refresh token provided" };
@@ -101,11 +115,14 @@ class AuthController {
 
       const result = await tokenService.refresh(refreshToken);
 
-      setRefreshTokenCookie(res, result.tokens.refreshToken);
+      setTokenCookies(
+        res,
+        result.tokens.accessToken,
+        result.tokens.refreshToken,
+      );
 
       res.status(200).json(
         Response.success(200, "Tokens refreshed successfully", {
-          accessToken: result.tokens.accessToken,
           userId: result.userId,
         }),
       );
@@ -116,15 +133,20 @@ class AuthController {
 }
 
 /**
- * Sets  refresh token as HTTP-only cookies.
+ * Sets the access and refresh tokens as HTTP-only cookies.
  * @param {object} res - The HTTP response object.
+ * @param {string} accessToken - The access token to set as a cookie.
  * @param {string} refreshToken - The refresh token to set as a cookie.
  * @returns {void}
  */
-function setRefreshTokenCookie(res, refreshToken) {
-  res.cookie("refreshToken", refreshToken, {
+function setTokenCookies(res, accessToken, refreshToken) {
+  res.cookie("accessToken", accessToken, {
     httpOnly: true, // Cookie is not accessible via JavaScript.
-    maxAge: process.env.REFRESH_TOKEN_AGE_SECONDS * 1000, // Cookie expiry time in milliseconds.
+    maxAge: process.env.ACCESS_TOKEN_AGE_SECONDS * 1000, // Cookie expiry time in milliseconds.
+  });
+  res.cookie("refreshToken", refreshToken, {
+    httpOnly: true,
+    maxAge: process.env.REFRESH_TOKEN_AGE_SECONDS * 1000,
   });
 }
 

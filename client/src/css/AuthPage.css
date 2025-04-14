@@ -2,7 +2,6 @@
   max-width: 400px;
   margin: 40px auto;
   padding: 30px;
-
   border-radius: 15px;
   border: 1px solid var(--glass-border);
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
@@ -40,7 +39,7 @@
 .btn {
   padding: 10px 20px;
   border: none;
-  border-radius: 5px;
+  border-radius: 20px;
   cursor: pointer;
   font-weight: 500;
   transition: all 0.3s;
