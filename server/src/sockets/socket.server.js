@@ -1,6 +1,7 @@
 import { Server } from "socket.io";
 import tokenService from "../services/token.service.js";
 import cookie from "cookie";
+import groqService from "../services/groq.service.js";
 
 let io;
 
@@ -27,7 +28,6 @@ export const initSocket = (httpServer) => {
         throw new Error("Invalid access token");
       }
 
-      // Attach user data to socket
       socket.user = {
         id: accessTokenData.userId,
         email: accessTokenData.email,
@@ -47,17 +47,35 @@ export const initSocket = (httpServer) => {
       email: socket.user.email,
     });
 
-    socket.on("message", (message) => {
+    socket.on("message", async (message) => {
       console.log("📩 Message from", socket.user.email, ":", message.text);
 
-      const response = {
-        text: `Hi, ${socket.user.email}, I received your message: "${message.text}"`,
-        sender: "MusicBot",
-        timestamp: new Date().toISOString(),
-        isBot: true,
-      };
+      try {
+        const aiResponse = await groqService.generateResponse(
+          message.text,
+          socket.user.email,
+        );
 
-      socket.emit("response", response);
+        const response = {
+          text: aiResponse,
+          sender: "MusicBot",
+          timestamp: new Date().toISOString(),
+          isBot: true,
+        };
+
+        socket.emit("response", response);
+      } catch (error) {
+        console.error("Error processing message:", error);
+
+        const errorResponse = {
+          text: "Sorry, I'm having trouble connecting to the music database. Please try again later.",
+          sender: "MusicBot",
+          timestamp: new Date().toISOString(),
+          isBot: true,
+        };
+
+        socket.emit("response", errorResponse);
+      }
     });
 
     socket.on("disconnect", () => {
@@ -65,5 +83,10 @@ export const initSocket = (httpServer) => {
     });
   });
 
+  return io;
+};
+
+export const getIO = () => {
+  if (!io) throw new Error("Socket.io not initialized");
   return io;
 };

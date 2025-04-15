@@ -21,6 +21,8 @@
   "license": "ISC",
   "dependencies": {
     "@faker-js/faker": "^9.6.0",
+    "@langchain/core": "^0.3.44",
+    "@langchain/groq": "^0.2.2",
     "bcrypt": "5.1.1",
     "cookie": "^1.0.2",
     "cookie-parser": "^1.4.7",
