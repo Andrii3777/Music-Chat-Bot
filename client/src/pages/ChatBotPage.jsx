@@ -4,15 +4,21 @@ import { api } from "../api/axios";
 import Header from "../components/Header";
 import { io } from "socket.io-client";
 import env from "../configs/config";
-import "../css/ChatBotPage.css";
+import "../css/ChatBot/ChatBotPage.css";
+import "../css/ChatBot/MusicItem.css";
+import "../css/ChatBot/ChatMessages.css";
+import MusicItem from "../components/MusicItem";
+import useMusicItemDrag from "../utils/useMusicItemDrag";
 
 const ChatBotPage = () => {
   const [socket, setSocket] = useState(null);
   const [messages, setMessages] = useState([]);
   const [inputText, setInputText] = useState("");
   const [user, setUser] = useState("User");
+  const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
   const messagesEndRef = useRef(null);
+  const { scrollRefs, handleMouseDown, handleTouchStart } = useMusicItemDrag();
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -20,7 +26,7 @@ const ChatBotPage = () => {
 
   useEffect(() => {
     scrollToBottom();
-  }, [messages]);
+  }, [messages, loading]);
 
   useEffect(() => {
     const newSocket = io(env.BASE_URL, {
@@ -33,16 +39,15 @@ const ChatBotPage = () => {
     });
 
     newSocket.on("userData", (userData) => {
-      console.log("User data received:", userData);
       setUser(userData.email);
     });
 
     newSocket.on("response", (response) => {
       setMessages((prev) => [...prev, { ...response, isUser: false }]);
+      setLoading(false);
     });
 
     setSocket(newSocket);
-
     return () => newSocket.disconnect();
   }, [navigate]);
 
@@ -59,6 +64,7 @@ const ChatBotPage = () => {
     socket.emit("message", message);
     setMessages((prev) => [...prev, message]);
     setInputText("");
+    setLoading(true);
   };
 
   const handleLogout = async () => {
@@ -71,6 +77,21 @@ const ChatBotPage = () => {
       navigate("/home");
     }
   };
+
+  const renderMusicItems = (items, type, messageId) => (
+    <div
+      className="music-items-container"
+      ref={(el) => (scrollRefs.current[messageId] = el)}
+      onMouseDown={(e) => handleMouseDown(e, messageId)}
+      onTouchStart={(e) => handleTouchStart(e, messageId)}
+    >
+      <div className="music-items-scroll">
+        {items.map((item, index) => (
+          <MusicItem key={`${messageId}-${index}`} item={item} type={type} />
+        ))}
+      </div>
+    </div>
+  );
 
   return (
     <div className="chat-container">
@@ -94,7 +115,7 @@ const ChatBotPage = () => {
               <>
                 {messages.map((msg, idx) => (
                   <div
-                    key={idx}
+                    key={msg.timestamp || idx}
                     className={`message-bubble ${msg.isUser ? "user" : "bot"}`}
                   >
                     <span className="message-sender">
@@ -103,8 +124,16 @@ const ChatBotPage = () => {
                         : msg.sender}
                     </span>
                     <span className="message-text">{msg.text}</span>
+                    {msg.items &&
+                      renderMusicItems(msg.items, msg.type, msg.timestamp)}
                   </div>
                 ))}
+                {loading && (
+                  <div className="message-bubble bot loading-indicator">
+                    <span className="message-sender">MusicBot</span>
+                    <span className="message-text">Typing...</span>
+                  </div>
+                )}
                 <div ref={messagesEndRef} />
               </>
             )}

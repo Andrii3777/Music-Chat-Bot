@@ -18,7 +18,7 @@ const App = () => {
         <Route path="/auth" element={<AuthPage />} />
 
         <Route element={<PrivateRoute />}>
-          <Route path="/protected" element={<ChatBotPage />} />{" "}
+          <Route path="/chatbot" element={<ChatBotPage />} />{" "}
         </Route>
       </Routes>
     </Router>

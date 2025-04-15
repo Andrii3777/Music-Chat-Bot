@@ -24,10 +24,8 @@ const AuthPage = () => {
 
     try {
       const endpoint = isLoginMode ? "/auth/login" : "/auth/signup";
-      const response = await api.post(endpoint, { email, password });
-      console.log("response: ", response);
-      localStorage.setItem("accessToken", response.data.data.accessToken);
-      navigate("/protected");
+      await api.post(endpoint, { email, password });
+      navigate("/chatbot");
     } catch (err) {
       console.error(err);
       setError(err.response?.data?.message || "Request failed. Try again.");
@@ -46,9 +44,8 @@ const AuthPage = () => {
         const { accessToken } = event.data;
         console.log("accessToken: ", accessToken);
         if (accessToken) {
-          localStorage.setItem("accessToken", accessToken);
           popup?.close();
-          navigate("/protected");
+          navigate("/chatbot");
         }
       });
     } catch (err) {

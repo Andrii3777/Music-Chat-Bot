@@ -23,6 +23,9 @@ Develop a chatbot that recommends movies, music, or books (choose one) based on 
 # install the dependencies
 $ npm install
 
+# run migrations
+$ npm run migrate:up
+
 # start the application
 $ npm start
 ```

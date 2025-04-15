@@ -24,6 +24,9 @@ const env = {
   GOOGLE_CALLBACK_URL: process.env.GOOGLE_CALLBACK_URL,
 
   GROQ_API_KEY: process.env.GROQ_API_KEY,
+
+  SPOTIFY_CLIENT_ID: process.env.SPOTIFY_CLIENT_ID,
+  SPOTIFY_CLIENT_SECRET: process.env.SPOTIFY_CLIENT_SECRET,
 };
 
 export default env;

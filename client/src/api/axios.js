@@ -8,7 +8,7 @@ let isRefreshing = false;
 let failedQueue = [];
 
 // Process all queued requests after token refresh completes
-const processQueue = (error, token = null) => {
+const processQueue = (error) => {
   failedQueue.forEach((prom) => {
     if (error) {
       prom.reject(error);
