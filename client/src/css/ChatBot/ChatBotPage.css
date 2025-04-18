@@ -54,3 +54,10 @@
   font-size: 1rem;
   opacity: 0.7;
 }
+
+.character-counter {
+  text-align: left;
+  font-size: 12px;
+  color: #666;
+  padding: 4px 10px;
+}

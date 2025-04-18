@@ -7,4 +7,5 @@ router.post("/tracks", spotifyController.searchTracks);
 router.post("/albums", spotifyController.searchAlbums);
 router.post("/artists", spotifyController.searchArtists);
 router.post("/playlists", spotifyController.searchPlaylists);
+
 export default router;

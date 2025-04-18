@@ -15,6 +15,7 @@ passport.use(
       try {
         const email = profile.emails[0].value;
         let user = await userService.getUserByEmail(email);
+
         if (!user) {
           user = await userService.createUser(email, null);
         }

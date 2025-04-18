@@ -21,7 +21,7 @@ class SpotifyService {
     }
   }
 
-  async searchTracks(trackNames, limit = 5) {
+  async searchTracks(trackNames, limit = 1) {
     try {
       const results = [];
 
@@ -48,7 +48,7 @@ class SpotifyService {
     }
   }
 
-  async searchAlbums(albumNames, limit = 5) {
+  async searchAlbums(albumNames, limit = 2) {
     try {
       const results = [];
 
@@ -74,7 +74,7 @@ class SpotifyService {
     }
   }
 
-  async searchArtists(artistNames, limit = 5) {
+  async searchArtists(artistNames, limit = 3) {
     try {
       const results = [];
 

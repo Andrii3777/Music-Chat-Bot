@@ -1,10 +1,14 @@
 import { Server } from "socket.io";
-import tokenService from "../services/token.service.js";
 import cookie from "cookie";
+import tokenService from "../services/token.service.js";
 import groqService from "../services/groq.service.js";
 import spotifyService from "../services/spotify.service.js";
+import { MusicRequestType } from "../configs/music-request-types.js";
+import chatService from "../services/chat.service.js";
+import messageService from "../services/message.service.js";
 
 let io;
+const MAX_MESSAGE_LENGTH = 100;
 
 export const initSocket = (httpServer) => {
   io = new Server(httpServer, {
@@ -14,17 +18,23 @@ export const initSocket = (httpServer) => {
     },
   });
 
+  // Socket middleware for authentication
   io.use(async (socket, next) => {
     try {
       const cookies = cookie.parse(socket.handshake.headers.cookie || "");
       const accessToken = cookies?.accessToken;
-      if (!accessToken) throw new Error("No access token provided");
+
+      if (!accessToken) {
+        throw new Error("No access token provided");
+      }
 
       const accessTokenData = tokenService.validateAccessToken(accessToken);
-      if (!accessTokenData) throw new Error("Invalid access token");
+      if (!accessTokenData) {
+        throw new Error("Invalid access token");
+      }
 
       socket.user = {
-        id: accessTokenData.userId,
+        id: accessTokenData.id,
         email: accessTokenData.email,
       };
 
@@ -35,50 +45,91 @@ export const initSocket = (httpServer) => {
     }
   });
 
-  io.on("connection", (socket) => {
+  // Main socket connection handler
+  io.on("connection", async (socket) => {
     console.log("🔌 New connection from:", socket.user.email);
 
-    socket.emit("userData", {
-      email: socket.user.email,
-    });
+    let chat;
+    try {
+      // Initialize or retrieve user's chat
+      chat = await chatService.getOrCreateChat(socket.user.id);
 
+      // Load and send chat history
+      const history = await messageService.getAllChatMessages(chat.id);
+      socket.emit("chatHistory", formatChatHistory(history, socket.user.email));
+    } catch (err) {
+      console.error("Chat initialization error:", err);
+    }
+
+    // Send user data to client
+    socket.emit("userData", { email: socket.user.email });
+
+    // Message event handler
     socket.on("message", async (message) => {
-      console.log("📩 Message from", socket.user.email, ":", message.text);
-
       try {
-        const musicRequest = await groqService.generateResponse(message.text);
-        console.log("Parsed music request:", musicRequest);
+        if (!message.text || message.text.length > MAX_MESSAGE_LENGTH) {
+          throw new Error(
+            message.text
+              ? `Message exceeds ${MAX_MESSAGE_LENGTH} characters`
+              : "Empty message",
+          );
+        }
 
+        // Process music request
+        const musicRequest = await groqService.generateResponse(message.text);
         const { spotifyResults, responseText } =
           await handleMusicRequestType(musicRequest);
 
+        // Prepare bot response
         const response = {
           text: responseText,
           sender: "MusicBot",
           timestamp: new Date().toISOString(),
-          isBot: true,
+          isUser: false,
           type: musicRequest.type,
           items: spotifyResults,
         };
 
-        console.log("spotifyResults: ", spotifyResults);
+        // Save conversation to database
+        if (chat) {
+          await messageService.saveMessage({
+            chatId: chat.id,
+            userMessage: message.text,
+            botMessage: {
+              text: responseText,
+              type: musicRequest.type,
+              spotifyResults,
+            },
+          });
+        }
 
         socket.emit("response", response);
       } catch (error) {
         console.error("Error processing message:", error);
 
         const errorResponse = {
-          text: "Sorry, I'm having trouble finding music for you. Please try again later.",
+          text: error.message.includes("characters")
+            ? error.message
+            : "Sorry, I'm having trouble finding music for you. Please try again later.",
           sender: "MusicBot",
           timestamp: new Date().toISOString(),
-          isBot: true,
-          error: error.message,
+          isUser: false,
         };
+
+        // Save error message if chat exists
+        if (chat) {
+          await messageService.saveMessage({
+            chatId: chat.id,
+            userMessage: message.text,
+            botMessage: { text: errorResponse.text },
+          });
+        }
 
         socket.emit("response", errorResponse);
       }
     });
 
+    // Cleanup on disconnect
     socket.on("disconnect", () => {
       console.log("❌ Disconnected:", socket.user.email);
     });
@@ -87,42 +138,71 @@ export const initSocket = (httpServer) => {
   return io;
 };
 
+/**
+ * Formats chat history by combining user and bot messages in chronological order
+ */
+const formatChatHistory = (messages, userEmail) => {
+  return messages
+    .sort((a, b) => new Date(a.created_at) - new Date(b.created_at))
+    .flatMap((msg) => {
+      const result = [];
+      if (msg.user_message) {
+        result.push({
+          text: msg.user_message,
+          sender: userEmail,
+          timestamp: msg.created_at,
+          isUser: true,
+        });
+      }
+      if (msg.bot_message) {
+        result.push({
+          text: msg.bot_message.text,
+          sender: "MusicBot",
+          timestamp: msg.created_at,
+          isUser: false,
+          type: msg.bot_message.type,
+          items: msg.bot_message.spotifyResults,
+        });
+      }
+      return result;
+    });
+};
+
+/**
+ * Handles different types of music requests and returns formatted results
+ */
 const handleMusicRequestType = async (musicRequest) => {
   let spotifyResults = [];
   let responseText = "";
 
   switch (musicRequest.type) {
-    case "TRACKS": {
-      const trackQueries = musicRequest.items.map(
-        (item) => `${item.name} ${item.artist}`,
+    case MusicRequestType.TRACKS:
+      spotifyResults = await spotifyService.searchTracks(
+        musicRequest.items.map((item) => `${item.name} ${item.artist}`),
       );
-      spotifyResults = await spotifyService.searchTracks(trackQueries);
       responseText = "Here are some tracks you might like:";
       break;
-    }
 
-    case "ALBUMS": {
-      const albumQueries = musicRequest.items.map(
-        (item) => `${item.name} ${item.artist}`,
+    case MusicRequestType.ALBUMS:
+      spotifyResults = await spotifyService.searchAlbums(
+        musicRequest.items.map((item) => `${item.name} ${item.artist}`),
       );
-      spotifyResults = await spotifyService.searchAlbums(albumQueries);
       responseText = "Recommended albums:";
       break;
-    }
 
-    case "ARTISTS": {
-      const artistNames = musicRequest.items.map((item) => item.name);
-      spotifyResults = await spotifyService.searchArtists(artistNames);
-      responseText = "Artists you should check out:\n";
+    case MusicRequestType.ARTISTS:
+      spotifyResults = await spotifyService.searchArtists(
+        musicRequest.items.map((item) => item.name),
+      );
+      responseText = "Artists you should check out:";
       break;
-    }
 
-    case "PLAYLISTS": {
-      const playlistNames = musicRequest.items.map((item) => item.name);
-      spotifyResults = await spotifyService.searchPlaylists(playlistNames);
+    case MusicRequestType.PLAYLISTS:
+      spotifyResults = await spotifyService.searchPlaylists(
+        musicRequest.items.map((item) => item.name),
+      );
       responseText = "Recommended playlists:";
       break;
-    }
 
     default:
       throw new Error("Unknown music request type");

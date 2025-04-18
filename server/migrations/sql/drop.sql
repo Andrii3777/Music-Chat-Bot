@@ -1,3 +1,8 @@
-DROP TABLE refresh_tokens;
+BEGIN;
 
-DROP TABLE users;
+DROP TABLE IF EXISTS messages;
+DROP TABLE IF EXISTS chats;
+DROP TABLE IF EXISTS refresh_tokens;
+DROP TABLE IF EXISTS users;
+
+COMMIT;
