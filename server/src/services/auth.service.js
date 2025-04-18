@@ -1,6 +1,5 @@
 import bcrypt from "bcrypt";
-import validatePassword from "../validations/password.validation.js";
-import validateEmail from "../validations/email.validation.js";
+import AuthValidator from "../validators/auth.validator.js";
 import tokenService from "./token.service.js";
 import userService from "./user.service.js";
 
@@ -12,18 +11,14 @@ class AuthService {
       throw { status: 400, message: "That email is already in use" };
     }
 
-    const emailValidation = validateEmail(email);
-    if (emailValidation) {
-      throw { status: 400, message: emailValidation };
+    const emailError = AuthValidator.validateEmail(email);
+    if (emailError) {
+      throw { status: 400, message: emailError };
     }
 
-    if (!password) {
-      throw { status: 400, message: "Password is required for regular signup" };
-    }
-
-    const passwordValidation = validatePassword(password);
-    if (passwordValidation) {
-      throw { status: 400, message: passwordValidation };
+    const passwordError = AuthValidator.validatePassword(password);
+    if (passwordError) {
+      throw { status: 400, message: passwordError };
     }
 
     const hashedPassword = await bcrypt.hash(password, 8);
