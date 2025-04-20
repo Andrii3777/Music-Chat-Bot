@@ -27,6 +27,7 @@ CREATE TABLE IF NOT EXISTS messages (
     chat_id INT NOT NULL REFERENCES chats (id) ON DELETE CASCADE,
     user_message TEXT,
     bot_message JSONB,
+    context TEXT,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 

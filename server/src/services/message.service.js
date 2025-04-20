@@ -14,18 +14,32 @@ class MessageService {
   }
 
   /**
+   * Get the last context from chat history
+   * @param {number} chatId - The ID of the chat
+   * @returns {Promise<string>} The most recent context
+   */
+  async getLastContext(chatId) {
+    const [lastMessage] = await queryRunner.find(
+      "SELECT context FROM messages WHERE chat_id = $1 AND context IS NOT NULL ORDER BY created_at DESC LIMIT 1;",
+      [chatId],
+    );
+    return lastMessage?.context || "";
+  }
+
+  /**
    * Save a new message to the database
    * @param {Object} params - Message parameters
    * @param {number} params.chatId - Chat ID
    * @param {string|null} params.userMessage - User message text
    * @param {Object|null} params.botMessage - Bot message data
+   * @param {string|null} params.context - Context data
    * @returns {Promise<Object>} The created message
    */
-  async saveMessage({ chatId, userMessage, botMessage }) {
+  async saveMessage({ chatId, userMessage, botMessage, context }) {
     const newMessage = await queryRunner.create(
-      `INSERT INTO messages (chat_id, user_message, bot_message) 
-       VALUES ($1, $2, $3) RETURNING *;`,
-      [chatId, userMessage, botMessage],
+      `INSERT INTO messages (chat_id, user_message, bot_message, context) 
+       VALUES ($1, $2, $3, $4) RETURNING *;`,
+      [chatId, userMessage, botMessage, context],
     );
 
     await this.updateChatTimestamp(chatId);
@@ -55,6 +69,30 @@ class MessageService {
     await queryRunner.update(
       "UPDATE chats SET updated_at = CURRENT_TIMESTAMP WHERE id = $1;",
       [chatId],
+    );
+  }
+
+  async getContextHistory(chatId, limit = 5) {
+    return await queryRunner.find(
+      `SELECT 
+         user_message as text, 
+         'user' as role,
+         created_at
+       FROM messages 
+       WHERE chat_id = $1 AND user_message IS NOT NULL
+       
+       UNION ALL
+       
+       SELECT 
+         bot_message->>'text' as text, 
+         'bot' as role,
+         created_at
+       FROM messages 
+       WHERE chat_id = $1 AND bot_message IS NOT NULL
+       
+       ORDER BY created_at DESC 
+       LIMIT $2`,
+      [chatId, limit],
     );
   }
 }

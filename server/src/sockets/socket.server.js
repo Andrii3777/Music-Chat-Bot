@@ -75,12 +75,20 @@ export const initSocket = (httpServer) => {
           );
         }
 
-        // Process music request
-        const musicRequest = await groqService.generateResponse(message.text);
+        const previousContext = await messageService.getLastContext(chat.id);
+        const musicRequest = await groqService.genMusicRecs(
+          message.text,
+          previousContext,
+        );
         const { spotifyResults, responseText } =
           await handleMusicRequestType(musicRequest);
 
-        // Prepare bot response
+        const newContext = await groqService.generateContextSummary(
+          previousContext,
+          message.text,
+          musicRequest,
+        );
+
         const response = {
           text: responseText,
           sender: "MusicBot",
@@ -90,16 +98,17 @@ export const initSocket = (httpServer) => {
           items: spotifyResults,
         };
 
-        // Save conversation to database
         if (chat) {
           await messageService.saveMessage({
             chatId: chat.id,
             userMessage: message.text,
             botMessage: {
+              aiResponse: musicRequest.items,
               text: responseText,
               type: musicRequest.type,
               spotifyResults,
             },
+            context: newContext,
           });
         }
 
@@ -116,12 +125,12 @@ export const initSocket = (httpServer) => {
           isUser: false,
         };
 
-        // Save error message if chat exists
         if (chat) {
           await messageService.saveMessage({
             chatId: chat.id,
             userMessage: message.text,
             botMessage: { text: errorResponse.text },
+            context: null,
           });
         }
 
