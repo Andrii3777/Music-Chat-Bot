@@ -49,7 +49,7 @@ class SpotifyService {
     }
   }
 
-  async searchAlbums(albumNames, limit = 2) {
+  async searchAlbums(albumNames, limit = 1) {
     try {
       const results = [];
 
