@@ -13,9 +13,26 @@ Develop a chatbot that recommends movies, music, or books (choose one) based on 
 - When AI returns results, we check them with data API and return user proper suggestions with links.
 - The app should have proper error handling and display.
 
-## Running the server
+## Running the app with DOCKER
 
-### Installation first time only!
+```bash
+# create .env file in the root of the project and define all environment variables
+
+# run the docker containers
+$ docker-compose up -d
+
+# run migrations
+$ docker-compose exec backend npm run migrate:up
+
+# run the docker containers and rebuild images if they have changed
+$ docker-compose up -d --build
+```
+
+## Running the app (without DOCKER)
+
+### Running the server
+
+#### Installation first time only!
 
 ```bash
 # create .env file and define all environment variables
@@ -30,9 +47,9 @@ $ npm run migrate:up
 $ npm start
 ```
 
-## Running the client
+### Running the client
 
-### Installation first time only!
+#### Installation first time only!
 
 ```bash
 # create .env file and define all environment variables
@@ -50,3 +67,11 @@ $ npm run dev
 # stop the app in the terminal where it is running
 $ CTRL + C
 ```
+
+## Quick Access Links
+
+After successful setup and container startup, the services will be available at:
+
+`🔗 API Server`: [http://localhost:3002/api/v1](http://localhost:3002/api/v1)
+
+`🔗 Web Application`: [http://localhost:5173](http://localhost:5173)
