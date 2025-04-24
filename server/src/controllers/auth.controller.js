@@ -28,6 +28,11 @@ class AuthController {
 
       setTokenCookies(res, tokens.accessToken, tokens.refreshToken);
 
+      /* res.status(200).json(
+        Response.success(200, "User logged in successfully", {
+          userId: data.user.id,
+        }),
+      ); */
       res.send(`
         <html>
           <body>

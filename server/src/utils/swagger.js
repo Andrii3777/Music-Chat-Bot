@@ -4,10 +4,10 @@ const options = {
   definition: {
     openapi: "3.0.0",
     info: {
-      title: "User Management REST API",
+      title: "Stage 2 Entertainment Chat-Bot API",
       version: "1.0.0",
-      description:
-        "This project is a REST API server built using **Express.js** and **PostgreSQL**, designed to manage users and their interests. It provides a simple yet powerful interface for user registration, authentication, and interest management. The API supports CRUD operations for users and interests, as well as advanced filtering to search for users based on their interests and other criteria.",
+      description: `This is the REST API for the Stage 2 Entertainment Chat-Bot. The system helps users receive music suggestions based on their preferences. 
+        Includes authentication (signup, login, Google OAuth), session management using cookies, and integration with AI (Langchain) and data APIs.`,
     },
     servers: [
       {
@@ -16,48 +16,7 @@ const options = {
       },
     ],
     components: {
-      securitySchemes: {
-        BearerAuth: {
-          type: "http",
-          scheme: "bearer",
-          bearerFormat: "JWT",
-          description: "Enter your access token in the format: Bearer <token>",
-        },
-      },
       schemas: {
-        // User Schema
-        User: {
-          type: "object",
-          required: ["email", "password"],
-          properties: {
-            id: {
-              type: "integer",
-              description: "The auto-generated ID of the user",
-            },
-            email: {
-              type: "string",
-              format: "email",
-              description: "The email of the user",
-            },
-            password: {
-              type: "string",
-              description: "The password of the user",
-            },
-            registration_date: {
-              type: "string",
-              format: "date-time",
-              description: "The registration date of the user",
-            },
-          },
-          example: {
-            id: 1,
-            email: "john.doe@example.com",
-            password: "Password123",
-            registration_date: "2023-10-01T12:00:00Z",
-          },
-        },
-
-        // Auth Request Schema
         SignupRequest: {
           type: "object",
           required: ["email", "password"],
@@ -65,11 +24,11 @@ const options = {
             email: {
               type: "string",
               format: "email",
-              description: "The email of the user",
+              description: "User email",
             },
             password: {
               type: "string",
-              description: "The password of the user",
+              description: "User password",
               minLength: 6,
             },
           },
@@ -78,7 +37,6 @@ const options = {
             password: "Password123",
           },
         },
-
         LoginRequest: {
           type: "object",
           required: ["email", "password"],
@@ -86,11 +44,11 @@ const options = {
             email: {
               type: "string",
               format: "email",
-              description: "The email of the user",
+              description: "User email",
             },
             password: {
               type: "string",
-              description: "The password of the user",
+              description: "User password",
             },
           },
           example: {
@@ -98,46 +56,27 @@ const options = {
             password: "Password123",
           },
         },
-
-        // Auth Response Schema
         AuthResponse: {
           type: "object",
           properties: {
-            accessToken: {
+            userId: {
               type: "string",
-              description: "The access token for authenticated requests",
-            },
-            refreshToken: {
-              type: "string",
-              description: "The refresh token for generating new access tokens",
+              description: "ID of the authenticated user",
             },
           },
           example: {
-            accessToken: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+            userId: "64aab4e8c932f129f8d1f0d0",
           },
         },
       },
       responses: {
-        400: {
-          description: "Bad request - invalid input data",
-          contents: "application/json",
-        },
-        401: {
-          description: "Unauthorized - invalid or missing access token",
-          contents: "application/json",
-        },
-        404: {
-          description: "Not found - the resource was not found",
-          contents: "application/json",
-        },
-        500: {
-          description: "Internal server error",
-          contents: "application/json",
-        },
+        400: { description: "Invalid input" },
+        401: { description: "Unauthorized" },
+        500: { description: "Internal server error" },
       },
     },
   },
-  apis: ["./src/routes/*.js"], // Path to the API routes
+  apis: ["./src/routes/*.js"],
 };
 
 export default options;
