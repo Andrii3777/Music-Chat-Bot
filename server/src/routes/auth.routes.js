@@ -151,11 +151,6 @@ router.get("/google/url", authController.getGoogleAuthURL);
  *   get:
  *     summary: Google OAuth callback endpoint
  *     tags: [Auth]
- *     responses:
- *       200:
- *         description: Google OAuth successful, tokens set via cookies
- *       500:
- *         $ref: '#/components/responses/500'
  */
 router.get("/google/callback", authController.googleCallback);
 
