@@ -519,7 +519,7 @@ The bot supports 4 types of music recommendations:
 #### Installation first time only!
 
 ```bash
-# create .env file and define all environment variables
+# create .env file (use .env.example in the server folder) and define all environment variables
 
 # install the dependencies
 $ npm install
@@ -536,13 +536,28 @@ $ npm start
 #### Installation first time only!
 
 ```bash
-# create .env file and define all environment variables
+# create .env file (use .env.example in the client folder) and define all environment variables
 
 # install the dependencies
 $ npm install
 
 # start the application
 $ npm run dev
+```
+
+## Running the app with DOCKER
+
+```bash
+# create .env file in the root of the project (use .env.example in the root of the project) and define all environment variables
+
+# run the docker containers
+$ docker-compose up -d
+
+# run migrations
+$ docker-compose exec backend npm run migrate:up
+
+# run the docker containers and rebuild images if they have changed
+$ docker-compose up -d --build
 ```
 
 ## Shutdown
