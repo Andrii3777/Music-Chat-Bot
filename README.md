@@ -554,7 +554,7 @@ $ npm run dev
 $ docker-compose up -d
 
 # run migrations
-$ docker-compose exec backend npm run migrate:up
+$ docker-compose exec server npm run migrate:up
 
 # run the docker containers and rebuild images if they have changed
 $ docker-compose up -d --build

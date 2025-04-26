@@ -1,10 +1,8 @@
-version: "3.8"
-
 services:
   # PostgreSQL database
   postgres:
     image: postgres:latest
-    container_name: postgres_music-chat-bot
+    container_name: postgres-music-chat-bot
     networks:
       - music-chat-bot-network
     environment:
@@ -22,11 +20,11 @@ services:
       retries: 20
 
   # Backend service
-  backend:
+  server:
     build:
       context: ./server
       dockerfile: Dockerfile
-    container_name: music-chat-bot
+    container_name: music-chat-bot-server
     ports:
       - "${APP_PORT}:${APP_PORT}"
     networks:
@@ -70,7 +68,7 @@ services:
     networks:
       - music-chat-bot-network
     depends_on:
-      - backend
+      - server
     restart: unless-stopped
     stdin_open: true
     tty: true
