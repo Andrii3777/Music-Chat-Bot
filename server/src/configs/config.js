@@ -19,6 +19,9 @@ const env = {
   ACCESS_TOKEN_AGE_SECONDS: Number(process.env.ACCESS_TOKEN_AGE_SECONDS), // Access token lifetime in seconds
   REFRESH_TOKEN_AGE_SECONDS: Number(process.env.REFRESH_TOKEN_AGE_SECONDS), // Refresh token lifetime in seconds
 
+  EMAIL_USER: process.env.EMAIL_USER,
+  EMAIL_PASS: process.env.EMAIL_PASS,
+
   GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID,
   GOOGLE_CLIENT_SECRET: process.env.GOOGLE_CLIENT_SECRET,
   GOOGLE_CALLBACK_URL: process.env.GOOGLE_CALLBACK_URL,

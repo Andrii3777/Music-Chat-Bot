@@ -7,10 +7,11 @@ import GoogleIcon from "../components/GoogleIcon";
 import env from "../configs/config";
 
 const AuthPage = () => {
-  const [email, setEmail] = useState("john.doe@example.com");
+  const [email, setEmail] = useState("andriibibik37@gmail.com");
   const [password, setPassword] = useState("Password123");
   const [error, setError] = useState("");
   const [isLoginMode, setIsLoginMode] = useState(true);
+  const [successMessage, setSuccessMessage] = useState("");
 
   const navigate = useNavigate();
 
@@ -21,11 +22,17 @@ const AuthPage = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
+    setSuccessMessage("");
 
     try {
       const endpoint = isLoginMode ? "/auth/login" : "/auth/signup";
       await api.post(endpoint, { email, password });
-      navigate("/chatbot");
+
+      if (isLoginMode) {
+        navigate("/chatbot");
+      } else {
+        setSuccessMessage("Please check your email to verify your account.");
+      }
     } catch (err) {
       console.error(err);
       setError(err.response?.data?.message || "Request failed. Try again.");
@@ -91,6 +98,8 @@ const AuthPage = () => {
               {isLoginMode ? "Login" : "Sign Up"}
             </button>
           </form>
+
+          {successMessage && <p className="success">{successMessage}</p>}
 
           <div className="divider">
             <span className="divider-text">or</span>
