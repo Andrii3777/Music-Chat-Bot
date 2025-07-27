@@ -7,13 +7,20 @@ class SpotifyService {
       clientId: env.SPOTIFY_CLIENT_ID,
       clientSecret: env.SPOTIFY_CLIENT_SECRET,
     });
+    this.tokenExpirationTime = null;
     this.initialize();
   }
 
   async initialize() {
+    await this.requestNewAccessToken();
+  }
+
+  async requestNewAccessToken() {
     try {
       const data = await this.api.clientCredentialsGrant();
       this.api.setAccessToken(data.body.access_token);
+      this.tokenExpirationTime =
+        Date.now() + (data.body.expires_in * 1000 - 60000);
       console.log("✅ Spotify API authenticated successfully");
     } catch (err) {
       console.error("Error authenticating with Spotify:", err);
@@ -21,8 +28,15 @@ class SpotifyService {
     }
   }
 
+  async ensureValidToken() {
+    if (!this.tokenExpirationTime || Date.now() >= this.tokenExpirationTime) {
+      await this.requestNewAccessToken();
+    }
+  }
+
   async searchTracks(trackNames, limit = 1) {
     try {
+      await this.ensureValidToken();
       const results = [];
 
       for (const name of trackNames) {
@@ -51,6 +65,7 @@ class SpotifyService {
 
   async searchAlbums(albumNames, limit = 1) {
     try {
+      await this.ensureValidToken();
       const results = [];
 
       for (const name of albumNames) {
@@ -77,6 +92,7 @@ class SpotifyService {
 
   async searchArtists(artistNames, limit = 1) {
     try {
+      await this.ensureValidToken();
       const results = [];
 
       for (const name of artistNames) {
@@ -103,6 +119,7 @@ class SpotifyService {
 
   async searchPlaylists(playlistNames, limit = 3) {
     try {
+      await this.ensureValidToken();
       const results = [];
 
       for (const name of playlistNames) {
