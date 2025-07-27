@@ -83,6 +83,8 @@ export const initSocket = (httpServer) => {
         const { spotifyResults, responseText } =
           await handleMusicRequestType(musicRequest);
 
+        console.log("spotifyResults: ", spotifyResults);
+
         const newContext = await groqService.generateContextSummary(
           previousContext,
           message.text,

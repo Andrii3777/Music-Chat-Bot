@@ -26,6 +26,7 @@ class SpotifyService {
       const results = [];
 
       for (const name of trackNames) {
+        console.log("name: ", name);
         const response = await this.api.searchTracks(name, { limit });
         console.log("response: ", response);
         const tracks = response.body.tracks.items.map((track) => ({
