@@ -1,4 +1,5 @@
 import authService from "../services/auth.service.js";
+import userService from "../services/user.service.js";
 import tokenService from "../services/token.service.js";
 import Response from "../utils/response.js";
 import passport from "../configs/passport.js";
@@ -66,13 +67,43 @@ class AuthController {
       const { email, password } = req.body;
       const result = await authService.signup(email, password);
 
-      setTokenCookies(res, result.accessToken, result.refreshToken);
-
       res.status(201).json(
         Response.success(201, "User signed up successfully", {
           userId: result.userId,
         }),
       );
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  async verifyEmail(req, res, next) {
+    try {
+      const { token } = req.query;
+      const user = await userService.getUserByVerificationToken(token);
+
+      if (!user || user.verification_token_expires < new Date()) {
+        return res
+          .status(400)
+          .json(Response.error(400, "Verification link is invalid or expired"));
+      }
+
+      await userService.markEmailAsVerified(user.id);
+
+      const { accessToken, refreshToken } = tokenService.generateTokens({
+        id: user.id,
+        email: user.email,
+      });
+
+      await tokenService.saveToken(user.id, refreshToken);
+
+      setTokenCookies(res, accessToken, refreshToken);
+
+      res.redirect(`${env.CLIENT_URL}/chatbot`);
+
+      /* res
+        .status(200)
+        .json(Response.success(200, "Email verified successfully")); */
     } catch (err) {
       next(err);
     }
@@ -112,7 +143,6 @@ class AuthController {
   async refresh(req, res, next) {
     try {
       const refreshToken = req.cookies.refreshToken;
-      console.log("refreshToken: ", refreshToken);
 
       if (!refreshToken) {
         throw { status: 401, message: "No refresh token provided" };
